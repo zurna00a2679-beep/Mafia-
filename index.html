@@ -41,7 +41,7 @@
         .host-player { color: #3498db; font-weight: bold; }
         
         .volume-control { margin-top: 8px; font-size: 0.8em; }
-        .volume-slider { width: 100px; accent-color: #3498db; }
+        .volume-slider { width: 100px; accent-color: #3498db; vertical-align: middle; }
     </style>
 </head>
 <body>
@@ -94,8 +94,8 @@
             <button onclick="playMusic('day')">☀️ Gündüz Fon</button>
             <button onclick="stopAllMusic()">⏹️ Saxla</button>
             <div class="volume-control">
-                Gecə: <input type="range" id="nightVol" class="volume-slider" min="0" max="1" step="0.1" value="1">
-                Gündüz: <input type="range" id="dayVol" class="volume-slider" min="0" max="1" step="0.1" value="1">
+                Gecə: <input type="range" id="nightVol" class="volume-slider" min="0" max="1" step="0.1" value="0.5" oninput="updateLiveVolume('night')">
+                Gündüz: <input type="range" id="dayVol" class="volume-slider" min="0" max="1" step="0.1" value="0.5" oninput="updateLiveVolume('day')">
             </div>
         </div>
 
@@ -176,24 +176,17 @@
         let activePlayers = [], deadPlayers = new Set(), savedPlayers = new Set(), checkedByCop = new Set(), hostPlayer = "";
         let nightActions = { mafia: "", maniac: "", doctor: "" };
         let bgNight = new Audio('bg_night.mp3'), bgDay = new Audio('day_music.mp3');
+        bgNight.loop = true;
+        bgDay.loop = true;
         
-        // Кэш для звуков, чтобы не было задержки
         const audioCache = {};
 
-        // Слушатель для уменьшения громкости при нажатии на любую кнопку
-        document.addEventListener('click', function(e) {
-            if (e.target.tagName === 'BUTTON') {
-                const reduceVol = (audioEl, sliderId) => {
-                    if (audioEl.volume > 0) {
-                        let newVol = Math.max(0, audioEl.volume - 0.15);
-                        audioEl.volume = newVol;
-                        document.getElementById(sliderId).value = newVol;
-                    }
-                };
-                reduceVol(bgNight, 'nightVol');
-                reduceVol(bgDay, 'dayVol');
-            }
-        });
+        // Прямое управление громкостью через ползунки в реальном времени
+        function updateLiveVolume(type) {
+            let audio = (type === 'night') ? bgNight : bgDay;
+            let val = document.getElementById(type + 'Vol').value;
+            audio.volume = val;
+        }
 
         function renderStartPlayers() {
             let container = document.getElementById('playerList');
@@ -332,17 +325,44 @@
             updateAllDropdowns();
         }
 
-        // Улучшенная функция проигрывания звука (с кэшированием)
+        // Проигрывание реплик с заглушением фона
         function playVoice(f) { 
             if (!audioCache[f]) {
                 audioCache[f] = new Audio(f);
             }
+
+            let activeMusic = null;
+            if (!bgNight.paused) activeMusic = bgNight;
+            else if (!bgDay.paused) activeMusic = bgDay;
+
+            if (activeMusic) {
+                let currentSlider = (activeMusic === bgNight) ? 'nightVol' : 'dayVol';
+                // Временно приглушаем фон
+                activeMusic.volume = Math.max(0, activeMusic.volume - 0.3);
+
+                // После окончания голоса возвращаем громкость, которая стоит на ползунке
+                audioCache[f].onended = function() {
+                    activeMusic.volume = document.getElementById(currentSlider).value;
+                };
+            }
+
             audioCache[f].currentTime = 0;
             audioCache[f].play(); 
         }
 
-        function playMusic(type) { stopAllMusic(); let a = (type==='night')?bgNight:bgDay; a.volume = document.getElementById(type+'Vol').value; a.play(); }
-        function stopAllMusic() { bgNight.pause(); bgDay.pause(); bgNight.currentTime=0; bgDay.currentTime=0; }
+        function playMusic(type) { 
+            stopAllMusic(); 
+            let a = (type === 'night') ? bgNight : bgDay; 
+            a.volume = document.getElementById(type + 'Vol').value; 
+            a.play(); 
+        }
+
+        function stopAllMusic() { 
+            bgNight.pause(); 
+            bgDay.pause(); 
+            bgNight.currentTime = 0; 
+            bgDay.currentTime = 0; 
+        }
 
         renderStartPlayers();
     </script>
