@@ -176,6 +176,24 @@
         let activePlayers = [], deadPlayers = new Set(), savedPlayers = new Set(), checkedByCop = new Set(), hostPlayer = "";
         let nightActions = { mafia: "", maniac: "", doctor: "" };
         let bgNight = new Audio('bg_night.mp3'), bgDay = new Audio('day_music.mp3');
+        
+        // Кэш для звуков, чтобы не было задержки
+        const audioCache = {};
+
+        // Слушатель для уменьшения громкости при нажатии на любую кнопку
+        document.addEventListener('click', function(e) {
+            if (e.target.tagName === 'BUTTON') {
+                const reduceVol = (audioEl, sliderId) => {
+                    if (audioEl.volume > 0) {
+                        let newVol = Math.max(0, audioEl.volume - 0.15);
+                        audioEl.volume = newVol;
+                        document.getElementById(sliderId).value = newVol;
+                    }
+                };
+                reduceVol(bgNight, 'nightVol');
+                reduceVol(bgDay, 'dayVol');
+            }
+        });
 
         function renderStartPlayers() {
             let container = document.getElementById('playerList');
@@ -255,7 +273,6 @@
                 t.value = curTarget;
             });
 
-            // Выпадающий список для голосования (только живые и без ведущего)
             let v = document.getElementById('voteTarget');
             let curVote = v.value;
             v.innerHTML = '<option value="">▼ Səsvermə hədəfi</option>';
@@ -315,7 +332,15 @@
             updateAllDropdowns();
         }
 
-        function playVoice(f) { new Audio(f).play(); }
+        // Улучшенная функция проигрывания звука (с кэшированием)
+        function playVoice(f) { 
+            if (!audioCache[f]) {
+                audioCache[f] = new Audio(f);
+            }
+            audioCache[f].currentTime = 0;
+            audioCache[f].play(); 
+        }
+
         function playMusic(type) { stopAllMusic(); let a = (type==='night')?bgNight:bgDay; a.volume = document.getElementById(type+'Vol').value; a.play(); }
         function stopAllMusic() { bgNight.pause(); bgDay.pause(); bgNight.currentTime=0; bgDay.currentTime=0; }
 
