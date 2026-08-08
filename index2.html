@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mafia Game Master PRO</title>
+    <style>
+        body { background-color: #121212; color: white; font-family: sans-serif; text-align: center; padding: 15px; margin: 0; }
+        
+        #startScreen { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 90vh; padding: 20px; }
+        .player-checkboxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 500px; margin: 20px 0; background: #1a1a1a; padding: 20px; border-radius: 12px; border: 1px solid #333; }
+        .checkbox-item { display: flex; align-items: center; gap: 8px; font-size: 1.1em; background: #2a2a2a; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+        .checkbox-item input { width: 18px; height: 18px; cursor: pointer; }
+        .start-btn { padding: 18px 36px; font-size: 1.4em; background: #27ae60; color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        
+        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: #1e1e1e; border-bottom: 1px solid #333; margin-bottom: 20px; }
+        .restart-btn { background: #e74c3c; padding: 8px 15px; border: none; color: white; font-weight: bold; border-radius: 6px; cursor: pointer; }
+
+        .players-container { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; }
+        .player-bar { background: #222; border: 1px solid #444; padding: 15px; border-radius: 12px; width: 280px; }
+        .role-group { border: 1px solid #333; background: #1a1a1a; padding: 15px; margin: 10px; border-radius: 10px; display: inline-block; width: 90%; max-width: 440px; vertical-align: top; text-align: center; }
+        .btn-container { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; align-items: center; }
+        
+        button { padding: 10px 14px; margin: 4px; cursor: pointer; background: #444; color: white; border: none; border-radius: 6px; font-weight: bold; transition: 0.2s; }
+        button:hover { opacity: 0.8; }
+        .btn-night { background: #2b3a4a; }
+        .btn-day { background: #8e44ad; }
+        .role-btn { background: #2c3e50; }
+        .action-btn { background: #27ae60; }
+        .loser-btn { background: #c0392b; width: 90%; max-width: 440px; padding: 15px; font-size: 1.1em; margin-top: 15px; }
+        .label { font-size: 0.75em; color: #bbb; margin-top: 3px; display: block; font-weight: normal; }
+        
+        .volume-control { margin-top: 8px; font-size: 0.85em; color: #ccc; }
+        .volume-slider { width: 80%; cursor: pointer; accent-color: #3498db; }
+        
+        .player-select { padding: 8px; border-radius: 6px; background: #2a2a2a; color: white; border: 1px solid #555; margin: 4px; font-size: 0.85em; }
+        
+        .status-box { background: #222; padding: 12px; border-radius: 8px; margin: 10px auto; text-align: center; max-width: 600px; line-height: 1.6; }
+        .dead-player { color: #777; text-decoration: line-through; opacity: 0.5; }
+        .host-player { color: #f1c40f; font-weight: bold; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. СТАРТОВЫЙ ЭКРАН -->
+    <div id="startScreen">
+        <h1>🕵️‍♂️ Mafia Game Master</h1>
+        <p>Oyunda iştirak edən şəxsləri seçin (Выберите играющих):</p>
+        
+        <div class="player-checkboxes" id="initialPlayersList"></div>
+
+        <button class="start-btn" onclick="startGame()">▶ Oyuna Başla</button>
+    </div>
+
+    <!-- 2. ОСНОВНАЯ ПАНЕЛЬ ИГРЫ -->
+    <div id="gameInterface" style="display: none;">
+        
+        <div class="top-bar">
+            <span>🎭 <b>Mafia Panel</b></span>
+            <button class="restart-btn" onclick="restartGame()">🔄 Restart</button>
+        </div>
+
+        <!-- Выбор Ведущего и Статус игроков -->
+        <div class="role-group" style="max-width: 600px; width: 95%;">
+            <h3>🎙️ Aparıcı (Ведущий)</h3>
+            <select id="hostSelect" class="player-select" style="font-size: 1em; padding: 8px 15px;" onchange="setHost()">
+                <option value="">▼ Aparıcını seçin (Выберите ведущего)</option>
+            </select>
+            <div id="playersStatus" class="status-box"></div>
+        </div>
+
+        <!-- Музыкальные плееры -->
+        <div class="players-container">
+            <div class="player-bar">
+                <h3>🌙 Gecə Fonu</h3>
+                <button class="btn-night" onclick="playNightMusic()">▶️ Başlat</button>
+                <button onclick="stopNightMusic()">⏹️ Saxla</button>
+                <div class="volume-control">
+                    🔊 Səs: <input type="range" class="volume-slider" min="0" max="1" step="0.05" value="1" oninput="changeNightVolume(this.value)">
+                </div>
+            </div>
+
+            <div class="player-bar">
+                <h3>☀️ Gündüz Fonu</h3>
+                <button class="btn-day" onclick="playDayMusic()">▶️ Başlat</button>
+                <button onclick="stopDayMusic()">⏹️ Saxla</button>
+                <div class="volume-control">
+                    🔊 Səs: <input type="range" class="volume-slider" min="0" max="1" step="0.05" value="1" oninput="changeDayVolume(this.value)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Ход игры -->
+        <div class="role-group">
+            <h3>Oyunun Gedişatı</h3>
+            <div class="btn-container">
+                <button class="role-btn" onclick="playVoice('night_start.mp3')">Gecə başladı<span class="label">Gözlərinizi yumun</span></button>
+                <button class="role-btn" style="background: #27ae60;" onclick="finishNight()">Gecə bitdi<span class="label">Nəticələri hesabla</span></button>
+                <button class="role-btn" onclick="playVoice('day_start.mp3')">Müzakirə başladı<span class="label">Danışın</span></button>
+                <button class="role-btn" onclick="playVoice('day_end.mp3')">Müzakirə bitdi<span class="label">Səssizlik</span></button>
+            </div>
+        </div>
+
+        <!-- Голосование -->
+        <div class="role-group">
+            <h3>Səsvermə və Çıxarılma</h3>
+            <div class="btn-container">
+                <button class="role-btn" onclick="playVoice('vote_start.mp3')">Səsvermə başladı</button>
+                <button class="role-btn" onclick="playVoice('vote_end.mp3')">Səsvermə bitdi</button>
+            </div>
+            <hr style="border-color: #333; margin: 10px 0;">
+            <div class="btn-container">
+                <select id="voteKillTarget" class="player-select"><option value="">▼ Çıxarılacaq oyunçu</option></select>
+                <button class="loser-btn" style="margin: 0; width: auto;" onclick="killPlayerFromVote()">💀 Oyundan çıxart</button>
+            </div>
+        </div>
+
+        <!-- РОЛИ -->
+        <div id="roles">
+            <!-- Mafiya -->
+            <div class="role-group">
+                <h3>Mafiya</h3>
+                <div class="btn-container">
+                    <button class="role-btn" onclick="playVoice('mafia_open.mp3')">Aç</button>
+                    <button class="role-btn" onclick="playVoice('mafia_select.mp3')">Seç</button>
+                    <button class="role-btn" onclick="playVoice('mafia_close.mp3')">Bağla</button>
+                </div>
+                <hr style="border-color: #333; margin: 8px 0;">
+                <div class="btn-container">
+                    <select id="mafiaRolePlayer" class="player-select"><option value="">🎭 Rolu kimdədir?</option></select>
+                    <select id="mafiaTarget" class="player-select"><option value="">▼ Hədəf (Убить)</option></select>
+                    <button class="action-btn" onclick="recordAction('mafia', 'mafiaTarget', 'mafia_shot.mp3')">💥 Ateş et</button>
+                </div>
+            </div>
+
+            <!-- Maniak -->
+            <div class="role-group">
+                <h3>Maniak</h3>
+                <div class="btn-container">
+                    <button class="role-btn" onclick="playVoice('maniac_open.mp3')">Aç</button>
+                    <button class="role-btn" onclick="playVoice('maniac_select.mp3')">Seç</button>
+                    <button class="role-btn" onclick="playVoice('maniac_close.mp3')">Bağla</button>
+                </div>
+                <hr style="border-color: #333; margin: 8px 0;">
+                <div class="btn-container">
+                    <select id="maniacRolePlayer" class="player-select"><option value="">🎭 Rolu kimdədir?</option></select>
+                    <select id="maniacTarget" class="player-select"><option value="">▼ Hədəf (Убить)</option></select>
+                    <button class="action-btn" onclick="recordAction('maniac', 'maniacTarget', 'maniac_knife.mp3')">🔪 Bıçaqla</button>
+                </div>
+            </div>
+
+            <!-- Həkim -->
+            <div class="role-group">
+                <h3>Həkim</h3>
+                <div class="btn-container">
+                    <button class="role-btn" onclick="playVoice('doctor_open.mp3')">Aç</button>
+                    <button class="role-btn" onclick="playVoice('doctor_save.mp3')">Xilas et</button>
+                    <button class="role-btn" onclick="playVoice('doctor_close.mp3')">Bağla</button>
+                </div>
+                <hr style="border-color: #333; margin: 8px 0;">
+                <div class="btn-container">
+                    <select id="doctorRolePlayer" class="player-select"><option value="">🎭 Rolu kimdədir?</option></select>
+                    <select id="doctorTarget" class="player-select"><option value="">▼ Hədəf (Müalicə)</option></select>
+                    <button class="action-btn" onclick="recordAction('doctor', 'doctorTarget', 'doctor_heart.mp3')">💉 Müalicə et</button>
+                </div>
+            </div>
+
+            <!-- Komissar -->
+            <div class="role-group">
+                <h3>Komissar</h3>
+                <div class="btn-container">
+                    <button class="role-btn" onclick="playVoice('cop_open.mp3')">Aç</button>
+                    <button class="role-btn" onclick="playVoice('cop_check.mp3')">Yoxla</button>
+                    <button class="role-btn" onclick="playVoice('cop_close.mp3')">Bağla</button>
+                </div>
+                <hr style="border-color: #333; margin: 8px 0;">
+                <div class="btn-container">
+                    <select id="copRolePlayer" class="player-select"><option value="">🎭 Rolu kimdədir?</option></select>
+                    <select id="copTarget" class="player-select"><option value="">▼ Hədəf (Yoxla)</option></select>
+                    <button class="action-btn" onclick="recordAction('cop', 'copTarget', 'cop_scan.mp3')">🔍 Yoxla</button>
+                </div>
+            </div>
+
+            <!-- Kamikadze -->
+            <div class="role-group">
+                <h3>Kamikadze</h3>
+                <div class="btn-container">
+                    <button class="role-btn" onclick="playVoice('kamikaze_open.mp3')">Aç</button>
+                    <button class="role-btn" onclick="playVoice('kamikaze_close.mp3')">Bağla</button>
+                </div>
+                <hr style="border-color: #333; margin: 8px 0;">
+                <div class="btn-container">
+                    <select id="kamikazeRolePlayer" class="player-select"><option value="">🎭 Rolu kimdədir?</option></select>
+                    <select id="kamikazeTarget" class="player-select"><option value="">▼ Özü ilə apar (Убить)</option></select>
+                    <button class="action-btn" onclick="recordAction('kamikaze', 'kamikazeTarget', 'loser_sound.mp3')">💣 Apar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultFamily = ["Zakir", "Aynur", "Arzu", "Afət", "Xəyal", "Nurşən", "Fidan", "Ülkər", "Zəhra", "Mehdi", "Vüqar"];
+        
+        let activePlayers = []; 
+        let deadPlayers = new Set(); 
+        let hostPlayer = ""; 
+
+        // Запись ходов за ночь
+        let nightActions = {
+            mafia: "",
+            maniac: "",
+            doctor: "",
+            cop: "",
+            kamikaze: ""
+        };
+
+        const bgNight = new Audio('bg_night.mp3');
+        const bgDay = new Audio('day_music.mp3');
+        bgNight.loop = true; bgDay.loop = true;
+        let nightMaxVolume = 1.0, dayMaxVolume = 1.0;
+
+        window.onload = function() {
+            const container = document.getElementById('initialPlayersList');
+            defaultFamily.forEach(name => {
+                const label = document.createElement('label');
+                label.className = 'checkbox-item';
+                label.innerHTML = `<input type="checkbox" value="${name}" checked> ${name}`;
+                container.appendChild(label);
+            });
+        };
+
+        function startGame() {
+            const checkboxes = document.querySelectorAll('#initialPlayersList input[type="checkbox"]:checked');
+            activePlayers = Array.from(checkboxes).map(cb => cb.value);
+
+            if(activePlayers.length === 0) {
+                alert('Mütləq ən azı bir oyunçu seçilməlidir!');
+                return;
+            }
+
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameInterface').style.display = 'block';
+
+            const hostSel = document.getElementById('hostSelect');
+            hostSel.innerHTML = '<option value="">▼ Aparıcını seçin (Выберите ведущего)</option>';
+            activePlayers.forEach(p => {
+                hostSel.innerHTML += `<option value="${p}">${p}</option>`;
+            });
+
+            updateAllDropdowns();
+        }
+
+        function setHost() {
+            hostPlayer = document.getElementById('hostSelect').value;
+            updateAllDropdowns();
+        }
+
+        function restartGame() {
+            if(confirm('Oyunu sıfırlamaq istədiyinizdən əminsiniz?')) {
+                deadPlayers.clear();
+                hostPlayer = "";
+                resetNightActions();
+                document.getElementById('hostSelect').value = "";
+                stopNightMusic();
+                stopDayMusic();
+                document.getElementById('gameInterface').style.display = 'none';
+                document.getElementById('startScreen').style.display = 'flex';
+            }
+        }
+
+        function resetNightActions() {
+            nightActions = { mafia: "", maniac: "", doctor: "", cop: "", kamikaze: "" };
+            ['mafiaTarget', 'maniacTarget', 'doctorTarget', 'copTarget', 'kamikazeTarget'].forEach(id => {
+                document.getElementById(id).value = "";
+            });
+        }
+
+        function renderStatus() {
+            const box = document.getElementById('playersStatus');
+            box.innerHTML = '<b>Oyunçular:</b><br>' + activePlayers.map(p => {
+                if (p === hostPlayer) return `<span class="host-player">🎙️ ${p} (Aparıcı)</span>`;
+                if (deadPlayers.has(p)) return `<span class="dead-player">💀 ${p} (Ölü)</span>`;
+                return `🟢 ${p}`;
+            }).join(' | ');
+        }
+
+        function updateAllDropdowns() {
+            const roleSelects = ['mafiaRolePlayer', 'maniacRolePlayer', 'doctorRolePlayer', 'copRolePlayer', 'kamikazeRolePlayer'];
+            const targetSelects = ['mafiaTarget', 'maniacTarget', 'copTarget', 'kamikazeTarget', 'voteKillTarget'];
+            
+            const roleCandidates = activePlayers.filter(p => p !== hostPlayer);
+            roleSelects.forEach(id => fillSelect(id, roleCandidates, false, "🎭 Rolu kimdədir?"));
+            
+            const aliveTargets = activePlayers.filter(p => p !== hostPlayer && !deadPlayers.has(p));
+            targetSelects.forEach(id => fillSelect(id, aliveTargets, true, "▼ Hədəf seç"));
+            
+            fillSelect('doctorTarget', roleCandidates, true, "▼ Hədəf (Müalicə)");
+            
+            renderStatus();
+        }
+
+        function fillSelect(selectId, list, addCancelOption, defaultText) {
+            const select = document.getElementById(selectId);
+            const currentVal = select.value;
+            select.innerHTML = `<option value="">${defaultText}</option>`;
+            
+            if(addCancelOption) {
+                select.innerHTML += `<option value="CANCEL">❌ Seçimi ləğv et (Отмена)</option>`;
+            }
+
+            list.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = p + (deadPlayers.has(p) ? " (Ölü)" : "");
+                select.appendChild(opt);
+            });
+            select.value = currentVal;
+        }
+
+        // Запись действия роли за ночь
+        function recordAction(role, selectId, soundFile) {
+            const target = document.getElementById(selectId).value;
+            
+            if(!target) { alert('Hədəfi seçin!'); return; }
+            
+            if(target === "CANCEL") {
+                nightActions[role] = "";
+                document.getElementById(selectId).value = "";
+                alert('Seçim ləğv edildi!');
+                return;
+            }
+
+            nightActions[role] = target;
+            playVoice(soundFile);
+        }
+
+        // ПОДЧЕТ ИТОГОВ НОЧИ (При нажатии «Gecə bitdi»)
+        function finishNight() {
+            playVoice('night_end.mp3');
+
+            const copPlayer = document.getElementById('copRolePlayer').value;
+            const mafiaPlayer = document.getElementById('mafiaRolePlayer').value;
+
+            let deathsThisNight = new Set();
+
+            // 1. Убийства Мафии и Маньяка
+            if (nightActions.mafia) deathsThisNight.add(nightActions.mafia);
+            if (nightActions.maniac) deathsThisNight.add(nightActions.maniac);
+            if (nightActions.kamikaze) deathsThisNight.add(nightActions.kamikaze);
+
+            // 2. Лечение Доктора (Спасает игрока)
+            if (nightActions.doctor && deathsThisNight.has(nightActions.doctor)) {
+                deathsThisNight.delete(nightActions.doctor);
+            }
+
+            // 3. ПРОВЕРКА КОМИССАРА
+            // Комиссар работает ТОЛЬКО если его НЕ убили этой ночью (или доктор его спас)
+            if (copPlayer && !deathsThisNight.has(copPlayer)) {
+                // Если Комиссар выжил и его целью была Мафия:
+                if (nightActions.cop && nightActions.cop === mafiaPlayer) {
+                    deathsThisNight.add(mafiaPlayer);
+                    setTimeout(() => {
+                        alert('🔍 Komissar Mafiyanı tapdı və məhv etdi! (' + mafiaPlayer + ')');
+                    }, 500);
+                }
+            } else if (copPlayer && deathsThisNight.has(copPlayer) && nightActions.cop === mafiaPlayer) {
+                // Комиссар был убит — его выбор не считается!
+                setTimeout(() => {
+                    alert('⚠️ Komissar öldürüldüyü üçün onun yoxlaması ləğv olundu!');
+                }, 500);
+            }
+
+            // Применяем смерти к общему списку
+            deathsThisNight.forEach(p => deadPlayers.add(p));
+
+            updateAllDropdowns();
+            resetNightActions();
+        }
+
+        function killPlayerFromVote() {
+            const select = document.getElementById('voteKillTarget');
+            const player = select.value;
+            if(!player || player === "CANCEL") { alert('Çıxarılacaq oyunçunu seçin!'); return; }
+            
+            deadPlayers.add(player);
+            updateAllDropdowns();
+            playVoice('loser_sound.mp3');
+        }
+
+        async function safePlay(audio) { try { await audio.play(); } catch (err) {} }
+        function playNightMusic() { stopDayMusic(); bgNight.currentTime = 0; bgNight.volume = nightMaxVolume; safePlay(bgNight); }
+        function stopNightMusic() { bgNight.pause(); }
+        function playDayMusic() { stopNightMusic(); 
